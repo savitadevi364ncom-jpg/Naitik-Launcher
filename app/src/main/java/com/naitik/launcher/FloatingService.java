@@ -62,10 +62,11 @@ public class FloatingService extends Service {
         Button icon = new Button(this);
         icon.setText("FF");
         icon.setTextColor(Color.parseColor("#00FFAA"));
+        icon.setTextSize(18);
         icon.setBackgroundColor(Color.TRANSPARENT);
         circleRoot.addView(icon);
 
-        int size = 180;
+        int size = 200;
         final WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                 size, size,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -102,7 +103,6 @@ public class FloatingService extends Service {
         });
 
         icon.setOnClickListener(v -> toggleCrosshair());
-
         wm.addView(circleRoot, params);
     }
 
