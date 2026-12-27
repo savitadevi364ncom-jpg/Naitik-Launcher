@@ -34,7 +34,6 @@ public class MainActivity extends AppCompatActivity {
         root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setPadding(40, 60, 40, 60);
 
-        // Animated title
         TextView title = new TextView(this);
         title.setText("NAITIK LAUNCHER");
         title.setTextColor(Color.parseColor("#00FFAA"));
@@ -54,7 +53,6 @@ public class MainActivity extends AppCompatActivity {
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, 8, 0, 30);
 
-        // Big Card 1
         Button overlayBtn = makeBigButton("⚡ 1. ENABLE FLOATING CIRCLE", "#00FFAA");
         overlayBtn.setOnClickListener(v -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
@@ -69,11 +67,10 @@ public class MainActivity extends AppCompatActivity {
                 } else {
                     startService(svc);
                 }
-                statusText.setText("✅ Floating FF circle is ON over your games!");
+                statusText.setText("✅ Floating FF circle is ON. Tap icon to open/close menu.");
             }
         });
 
-        // Big Card 2
         Button ffBtn = makeBigButton("🔥 2. LAUNCH FREE FIRE MAX", "#FF4655");
         ffBtn.setOnClickListener(v -> {
             Intent i = getPackageManager().getLaunchIntentForPackage(FF_PKG);
@@ -81,26 +78,11 @@ public class MainActivity extends AppCompatActivity {
             else statusText.setText("❌ Free Fire Max not installed on this phone.");
         });
 
-        // Big Card 3 - Stop Overlay
-        Button stopBtn = makeBigButton("🛑 3. STOP FLOATING CIRCLE", "#333A44");
+        Button stopBtn = makeBigButton("🛑 3. TURN OFF FLOATING ICON", "#FF1744");
         stopBtn.setOnClickListener(v -> {
             stopService(new Intent(this, FloatingService.class));
-            statusText.setText("Floating circle stopped.");
+            statusText.setText("🛑 Floating icon turned OFF.");
         });
-
-        // Feature info panel
-        TextView features = new TextView(this);
-        features.setText(
-                "\n🎮 GAME TURBO & VISUAL SETTINGS\n" +
-                "• Floating circular FF button\n" +
-                "• Draggable over Free Fire Max\n" +
-                "• Tap circle to toggle red crosshair\n" +
-                "• Mistouch edge lock ready\n" +
-                "• Smooth pulse animation\n" +
-                "• Built for Free Fire Max only\n");
-        features.setTextColor(Color.parseColor("#B0BEC5"));
-        features.setTextSize(15);
-        features.setPadding(30, 40, 30, 30);
 
         statusText = new TextView(this);
         statusText.setText("Ready. Tap button 1 to start.");
@@ -115,7 +97,6 @@ public class MainActivity extends AppCompatActivity {
         root.addView(ffBtn);
         root.addView(stopBtn);
         root.addView(statusText);
-        root.addView(features);
 
         scroll.addView(root);
         setContentView(scroll);

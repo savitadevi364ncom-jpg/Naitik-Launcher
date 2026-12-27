@@ -20,6 +20,11 @@ import android.widget.LinearLayout;
 public class FloatingService extends Service {
 
     private WindowManager wm;
+    private WindowManager.LayoutParams circleParams;
+    private WindowManager.LayoutParams menuParams;
+    private FrameLayout circleRoot;
+    private LinearLayout menuView;
+    private boolean menuOpen = false;
     private boolean crosshairOn = false;
     private View crosshairView;
     private static final String CHANNEL_ID = "naitik_overlay";
@@ -50,13 +55,13 @@ public class FloatingService extends Service {
             b = new Notification.Builder(this);
         }
         return b.setContentTitle("Naitik Launcher Active")
-                .setContentText("Floating FF button is running")
+                .setContentText("Tap floating FF icon to open menu")
                 .setSmallIcon(android.R.drawable.ic_menu_compass)
                 .build();
     }
 
     private void showFloatingCircle() {
-        FrameLayout circleRoot = new FrameLayout(this);
+        circleRoot = new FrameLayout(this);
         circleRoot.setBackgroundResource(R.drawable.circle_bg);
 
         Button icon = new Button(this);
@@ -67,15 +72,17 @@ public class FloatingService extends Service {
         circleRoot.addView(icon);
 
         int size = 200;
-        final WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+        circleParams = new WindowManager.LayoutParams(
                 size, size,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSLUCENT
         );
-        params.gravity = Gravity.TOP | Gravity.START;
-        params.x = 100;
-        params.y = 300;
+        circleParams.gravity = Gravity.TOP | Gravity.START;
+        circleParams.x = 80;
+        circleParams.y = 300;
+
+        final boolean[] moved = {false};
 
         circleRoot.setOnTouchListener(new View.OnTouchListener() {
             private int initialX, initialY;
@@ -85,15 +92,20 @@ public class FloatingService extends Service {
             public boolean onTouch(View v, MotionEvent event) {
                 switch (event.getAction()) {
                     case MotionEvent.ACTION_DOWN:
-                        initialX = params.x;
-                        initialY = params.y;
+                        initialX = circleParams.x;
+                        initialY = circleParams.y;
                         touchX = event.getRawX();
                         touchY = event.getRawY();
+                        moved[0] = false;
                         return false;
                     case MotionEvent.ACTION_MOVE:
-                        params.x = initialX + (int) (event.getRawX() - touchX);
-                        params.y = initialY + (int) (event.getRawY() - touchY);
-                        wm.updateViewLayout(circleRoot, params);
+                        int dx = (int) (event.getRawX() - touchX);
+                        int dy = (int) (event.getRawY() - touchY);
+                        if (Math.abs(dx) > 10 || Math.abs(dy) > 10) moved[0] = true;
+                        circleParams.x = initialX + dx;
+                        circleParams.y = initialY + dy;
+                        wm.updateViewLayout(circleRoot, circleParams);
+                        if (menuOpen) updateMenuPosition();
                         return true;
                     case MotionEvent.ACTION_UP:
                         return false;
@@ -102,13 +114,91 @@ public class FloatingService extends Service {
             }
         });
 
-        icon.setOnClickListener(v -> toggleCrosshair());
-        wm.addView(circleRoot, params);
+        icon.setOnClickListener(v -> {
+            if (!moved[0]) toggleMenu();
+        });
+
+        wm.addView(circleRoot, circleParams);
+    }
+
+    private void toggleMenu() {
+        if (menuOpen) {
+            closeMenu();
+        } else {
+            openMenu();
+        }
+    }
+
+    private void openMenu() {
+        menuView = new LinearLayout(this);
+        menuView.setOrientation(LinearLayout.VERTICAL);
+        menuView.setBackgroundColor(Color.parseColor("#E60D1117"));
+        menuView.setPadding(24, 24, 24, 24);
+
+        menuView.addView(makeMenuButton("🎯 Toggle Crosshair", Color.parseColor("#00FFAA"), v -> toggleCrosshair()));
+        menuView.addView(makeMenuButton("🔥 Launch Free Fire Max", Color.parseColor("#FF4655"), v -> {
+            Intent i = getPackageManager().getLaunchIntentForPackage("com.dts.freefiremax");
+            if (i != null) {
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            }
+        }));
+        menuView.addView(makeMenuButton("💡 Turbo / FPS Info", Color.parseColor("#FFD54F"), v -> {
+            closeMenu();
+        }));
+        menuView.addView(makeMenuButton("🛑 Stop Floating Icon", Color.parseColor("#FF5252"), v -> {
+            stopSelf();
+        }));
+        menuView.addView(makeMenuButton("✖ Close Menu", Color.parseColor("#8899AA"), v -> closeMenu()));
+
+        menuParams = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                PixelFormat.TRANSLUCENT
+        );
+        menuParams.gravity = Gravity.TOP | Gravity.START;
+        updateMenuPosition();
+
+        wm.addView(menuView, menuParams);
+        menuOpen = true;
+    }
+
+    private void updateMenuPosition() {
+        if (menuParams == null) return;
+        menuParams.x = Math.max(20, circleParams.x - 420);
+        menuParams.y = circleParams.y;
+        if (menuView != null) wm.updateViewLayout(menuView, menuParams);
+    }
+
+    private void closeMenu() {
+        if (menuView != null) {
+            wm.removeView(menuView);
+            menuView = null;
+        }
+        menuOpen = false;
+    }
+
+    private Button makeMenuButton(String text, int textColor, View.OnClickListener click) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTextSize(14);
+        b.setTextColor(textColor);
+        b.setBackgroundColor(Color.parseColor("#1E2630"));
+        b.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(460, 110);
+        lp.setMargins(0, 6, 0, 6);
+        b.setLayoutParams(lp);
+        return b;
     }
 
     private void toggleCrosshair() {
+        closeMenu();
         if (crosshairOn) {
             if (crosshairView != null) wm.removeView(crosshairView);
+            crosshairView = null;
             crosshairOn = false;
             return;
         }
@@ -141,6 +231,14 @@ public class FloatingService extends Service {
         crosshairView = root;
         wm.addView(crosshairView, crosshairParams);
         crosshairOn = true;
+    }
+
+    @Override
+    public void onDestroy() {
+        super.onDestroy();
+        if (circleRoot != null) wm.removeView(circleRoot);
+        closeMenu();
+        if (crosshairView != null) wm.removeView(crosshairView);
     }
 
     @Override
