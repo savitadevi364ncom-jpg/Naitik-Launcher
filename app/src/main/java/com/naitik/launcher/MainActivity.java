@@ -27,7 +27,7 @@ public class MainActivity extends AppCompatActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
         root.setBackgroundColor(Color.parseColor("#0D1117"));
-        root.setPadding(50, 50, 50, 50);
+        root.setPadding(60, 60, 60, 60);
 
         TextView title = new TextView(this);
         title.setText("NAITIK LAUNCHER\nFREE FIRE MAX");
@@ -35,7 +35,6 @@ public class MainActivity extends AppCompatActivity {
         title.setTextSize(26);
         title.setGravity(Gravity.CENTER);
 
-        // Special pulse animation
         ObjectAnimator pulse = ObjectAnimator.ofFloat(title, "alpha", 1f, 0.4f, 1f);
         pulse.setDuration(1800);
         pulse.setRepeatCount(ValueAnimator.INFINITE);
@@ -51,7 +50,12 @@ public class MainActivity extends AppCompatActivity {
                         Uri.parse("package:" + getPackageName()));
                 startActivity(i);
             } else {
-                startService(new Intent(this, FloatingService.class));
+                Intent svc = new Intent(this, FloatingService.class);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(svc);
+                } else {
+                    startService(svc);
+                }
             }
         });
 

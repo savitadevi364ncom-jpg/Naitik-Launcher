@@ -1,9 +1,13 @@
 package com.naitik.launcher;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.os.Build;
 import android.os.IBinder;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -16,16 +20,39 @@ import android.widget.LinearLayout;
 public class FloatingService extends Service {
 
     private WindowManager wm;
-    private View circle;
     private boolean crosshairOn = false;
-    private WindowManager.LayoutParams crosshairParams;
     private View crosshairView;
+    private static final String CHANNEL_ID = "naitik_overlay";
 
     @Override
     public void onCreate() {
         super.onCreate();
+        createNotificationChannel();
+        startForeground(1, buildNotification());
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         showFloatingCircle();
+    }
+
+    private void createNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = new NotificationChannel(
+                    CHANNEL_ID, "Naitik Overlay", NotificationManager.IMPORTANCE_LOW);
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(ch);
+        }
+    }
+
+    private Notification buildNotification() {
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            b = new Notification.Builder(this, CHANNEL_ID);
+        } else {
+            b = new Notification.Builder(this);
+        }
+        return b.setContentTitle("Naitik Launcher Active")
+                .setContentText("Floating FF button is running")
+                .setSmallIcon(android.R.drawable.ic_menu_compass)
+                .build();
     }
 
     private void showFloatingCircle() {
@@ -77,7 +104,6 @@ public class FloatingService extends Service {
         icon.setOnClickListener(v -> toggleCrosshair());
 
         wm.addView(circleRoot, params);
-        circle = circleRoot;
     }
 
     private void toggleCrosshair() {
@@ -102,7 +128,7 @@ public class FloatingService extends Service {
         root.addView(h, hParams);
         root.addView(v, vParams);
 
-        crosshairParams = new WindowManager.LayoutParams(
+        WindowManager.LayoutParams crosshairParams = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
